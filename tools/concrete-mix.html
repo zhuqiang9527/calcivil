@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>混凝土配合比计算 · 筑算 CALCIVIL</title>
+<meta name="description" content="按 JGJ 55-2011 计算普通混凝土配制强度、水胶比、用水量、砂率与砂石用量，输出每立方米及每盘材料用量。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#tools" class="is-active">工具库</a>
+      <a href="#formula">计算式</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">T-01 / 07</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main class="wrap tool-shell">
+  <aside class="tool-aside">
+    <a class="back-link" href="../index.html#tools">返回工具库</a>
+    <div class="aside-label">计算器</div>
+    <ul class="aside-list">
+      <li><a href="concrete-mix.html" class="is-active">T-01 混凝土配合比</a></li>
+      <li><a href="rebar.html">T-02 钢筋截面与重量</a></li>
+      <li><a href="beam-flexure.html">T-03 矩形截面受弯配筋</a></li>
+      <li><a href="anchor-length.html">T-04 锚固与搭接长度</a></li>
+      <li><a href="formwork.html">T-05 模板与混凝土量</a></li>
+      <li><a href="earthwork.html">T-06 基坑土方量</a></li>
+      <li><a href="pile.html">T-07 桩基承载力</a></li>
+    </ul>
+    <div class="aside-label">依据</div>
+    <p class="aside-note">
+      <b>JGJ 55-2011</b><br>
+      普通混凝土配合比设计规程<br>
+      公式见 5.1、5.2、5.3 节
+    </p>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <div class="eyebrow"><span>CONCRETE MIX DESIGN</span><span>·</span><span>JGJ 55-2011</span></div>
+      <h1>混凝土配合比计算</h1>
+      <p>由强度等级与标准差确定配制强度，按保罗米公式求水胶比，查表取用水量与砂率，质量法计算砂石用量。适用于强度等级 ≤ C60 的普通混凝土，不含外加剂适应性试验。</p>
+    </div>
+
+    <div class="calc-grid">
+      <!-- 输入 -->
+      <form class="panel" id="form" autocomplete="off">
+        <div class="panel-head"><span class="ph-num">01</span><h2>设计参数</h2><span class="ph-en">Input</span></div>
+        <div class="panel-body">
+          <div class="fields cols-2">
+            <label class="field">
+              <span class="f-label">强度等级 <var>fcu,k</var></span>
+              <span class="f-input">
+                <select id="f_grade">
+                  <option value="20">C20</option>
+                  <option value="25">C25</option>
+                  <option value="30" selected>C30</option>
+                  <option value="35">C35</option>
+                  <option value="40">C40</option>
+                  <option value="45">C45</option>
+                  <option value="50">C50</option>
+                </select>
+              </span>
+              <span class="f-hint">标准养护 28 d 立方体抗压强度标准值</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">标准差 <var>σ</var></span>
+              <span class="f-input"><input type="number" id="f_sigma" value="5.0" step="0.1" min="1" max="10"><span class="f-unit">MPa</span></span>
+              <span class="f-hint">规程表 4.0.2：≤C20 取 4.0；C25~C45 取 5.0；C50~C55 取 6.0</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">水泥强度等级 <var>fce,g</var></span>
+              <span class="f-input">
+                <select id="f_cement">
+                  <option value="42.5" selected>42.5</option>
+                  <option value="52.5">52.5</option>
+                </select>
+              </span>
+              <span class="f-hint">按 fce = 1.16 fce,g 计（无实测值时）</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">粗骨料品种</span>
+              <span class="f-input">
+                <select id="f_rock">
+                  <option value="crushed" selected>碎石</option>
+                  <option value="gravel">卵石</option>
+                </select>
+              </span>
+              <span class="f-hint">影响 αa、αb 与用水量、砂率查表</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">粗骨料最大粒径</span>
+              <span class="f-input">
+                <select id="f_size">
+                  <option value="20">20</option>
+                  <option value="31.5" selected>31.5</option>
+                  <option value="40">40</option>
+                </select>
+                <span class="f-unit">mm</span>
+              </span>
+              <span class="f-hint">不宜超过结构截面最小尺寸的 1/4</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">坍落度要求</span>
+              <span class="f-input">
+                <select id="f_slump">
+                  <option value="0">10 ~ 30</option>
+                  <option value="1">35 ~ 50</option>
+                  <option value="2" selected>55 ~ 70</option>
+                  <option value="3">75 ~ 90</option>
+                </select>
+                <span class="f-unit">mm</span>
+              </span>
+              <span class="f-hint">坍落度 &gt; 90 mm 时以减水率修正</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">减水率 <var>β</var></span>
+              <span class="f-input"><input type="number" id="f_wr" value="15" step="1" min="0" max="40"><span class="f-unit">%</span></span>
+              <span class="f-hint">按外加剂减水率取值；不掺外加剂填 0</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">矿物掺合料</span>
+              <span class="f-input">
+                <select id="f_mineral">
+                  <option value="none">不掺</option>
+                  <option value="flyash" selected>粉煤灰（Ⅰ、Ⅱ级）</option>
+                  <option value="slag">矿渣粉（S95）</option>
+                </select>
+              </span>
+              <span class="f-hint">按质量百分比等量取代水泥</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">掺合料掺量 <var>βf</var></span>
+              <span class="f-input"><input type="number" id="f_ratio" value="20" step="1" min="0" max="50"><span class="f-unit">%</span></span>
+              <span class="f-hint">掺量影响胶凝材料强度影响系数 γf / γs</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">环境类别</span>
+              <span class="f-input">
+                <select id="f_env">
+                  <option value="1" selected>一类（室内干燥）</option>
+                  <option value="2a">二 a（室内潮湿）</option>
+                  <option value="2b">二 b（干湿交替）</option>
+                  <option value="3a">三 a（严寒地区）</option>
+                </select>
+              </span>
+              <span class="f-hint">用于校核最大水胶比与最小胶凝材料用量</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">假定表观密度 <var>ρ</var></span>
+              <span class="f-input"><input type="number" id="f_rho" value="2400" step="10" min="2200" max="2600"><span class="f-unit">kg/m³</span></span>
+              <span class="f-hint">质量法取值 2350~2450，宜按经验或试配确定</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">砂率 <var>βs</var>（可选）</span>
+              <span class="f-input"><input type="number" id="f_bs" placeholder="自动" step="0.1" min="20" max="50"><span class="f-unit">%</span></span>
+              <span class="f-hint">留空则按规程表 5.3.2 水胶比与粒径插值</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">每盘出料容量</span>
+              <span class="f-input"><input type="number" id="f_batch" value="0.35" step="0.05" min="0.05" max="3"><span class="f-unit">m³</span></span>
+              <span class="f-hint">用于换算强制式搅拌站单盘投料量</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit">计 算</button>
+            <button class="btn btn-ghost" type="button" data-reset>恢复默认</button>
+            <button class="btn btn-ghost" type="button" data-copy="copy-src">复制结果</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 输出 -->
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">02</span><h2>计算结果</h2><span class="ph-en">Result</span></div>
+        <div class="result-hero">
+          <span class="rh-num" id="hero-num">—</span>
+          <span class="rh-unit">W/B</span>
+          <span class="rh-label" id="hero-label">水胶比</span>
+        </div>
+        <div class="panel-body">
+          <div class="kv" id="out-kv"></div>
+
+          <div class="block-head" style="margin:20px 0 10px">每立方米材料用量</div>
+          <div class="table-wrap" id="out-table"></div>
+
+          <div class="block-head" style="margin:20px 0 10px">每盘投料量</div>
+          <div class="table-wrap" id="out-batch"></div>
+
+          <ul class="msgs" id="msgs" style="margin-top:16px"></ul>
+          <p class="result-note" id="copy-src" style="display:none"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block-head" id="formula">计算过程</div>
+    <div class="panel"><div class="panel-body"><pre class="formula-block" id="formula-out">—</pre></div></div>
+
+    <div class="block-head" id="notes">说明与依据</div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="notes">
+          <div class="note-item"><span class="n">01</span><span><b>配制强度。</b>fcu,0 = fcu,k + 1.645σ，σ 按规程表 4.0.2 取值。当有近期同品种混凝土强度资料时，σ 应按统计方法确定（规程 4.0.2 条）。</span></div>
+          <div class="note-item"><span class="n">02</span><span><b>水胶比。</b>W/B = αa·fb / (fcu,0 + αa·αb·fb)，碎石 αa=0.53、αb=0.20；卵石 αa=0.49、αb=0.13。计算值大于表 3.0.4 最大水胶比时取限值，本工具已自动处理并在提示中说明。</span></div>
+          <div class="note-item"><span class="n">03</span><span><b>胶凝材料强度。</b>fb = γf·γs·fce，γf、γs 为粉煤灰、矿渣粉的强度影响系数，按掺量线性插值（规程表 5.1.3）。未掺时取 1.0。</span></div>
+          <div class="note-item"><span class="n">04</span><span><b>用水量与砂率。</b>mw 按坍落度与粗骨料最大粒径查表 5.2.1-2 后乘 (1−β) 修正；砂率按表 5.3.2 以水胶比插值取中值，可在左侧手动覆盖。</span></div>
+          <div class="note-item"><span class="n">05</span><span><b>质量法。</b>mc + mf + ms + mg + mw = ρ，砂石总量由假定表观密度扣除胶凝材料与用水量得到。此为初步配合比，必须经试配、调整坍落度与表观密度后方可用于施工。</span></div>
+          <div class="note-item"><span class="n">06</span><span><b>未涵盖。</b>本工具不计算外加剂掺量、含气量、抗渗抗冻等级要求、大体积混凝土温控及自密实混凝土，相关工况请另行设计。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pager">
+      <a href="../index.html#tools"><span class="pg-dir">← 目录</span><span class="pg-name">返回工具库</span></a>
+      <a class="next" href="rebar.html"><span class="pg-dir">T-02 →</span><span class="pg-name">钢筋截面面积与理论重量</span></a>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供工程参考 · 须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/concrete-mix.js"></script>
+</body>
+</html>

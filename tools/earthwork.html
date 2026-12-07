@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基坑放坡土方量 · 筑算 CALCIVIL</title>
+<meta name="description" content="矩形基坑四面放坡开挖土方量计算：按拟柱体公式求体积、顶口尺寸、边坡土方、回填量与余土外运车次。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#tools" class="is-active">工具库</a>
+      <a href="#formula">计算式</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">T-06 / 07</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main class="wrap tool-shell">
+  <aside class="tool-aside">
+    <a class="back-link" href="../index.html#tools">返回工具库</a>
+    <div class="aside-label">计算器</div>
+    <ul class="aside-list">
+      <li><a href="concrete-mix.html">T-01 混凝土配合比</a></li>
+      <li><a href="rebar.html">T-02 钢筋截面与重量</a></li>
+      <li><a href="beam-flexure.html">T-03 矩形截面受弯配筋</a></li>
+      <li><a href="anchor-length.html">T-04 锚固与搭接长度</a></li>
+      <li><a href="formwork.html">T-05 模板与混凝土量</a></li>
+      <li><a href="earthwork.html" class="is-active">T-06 基坑土方量</a></li>
+      <li><a href="pile.html">T-07 桩基承载力</a></li>
+    </ul>
+    <div class="aside-label">依据</div>
+    <p class="aside-note">
+      <b>JGJ 120-2012</b><br>
+      建筑基坑支护技术规程<br><br>
+      <b>GB 50007-2011</b><br>
+      建筑地基基础设计规范<br>
+      第 9 章 基坑工程
+    </p>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <div class="eyebrow"><span>EXCAVATION VOLUME</span><span>·</span><span>JGJ 120 / GB 50007</span></div>
+      <h1>基坑放坡土方量</h1>
+      <p>矩形基坑四面按同一坡度放坡，用拟柱体（棱台）公式计算开挖体积，同时给出顶口尺寸、边坡土方、回填量与余土外运车次。适用于土方平衡与成本估算。</p>
+    </div>
+
+    <div class="calc-grid">
+      <form class="panel" id="form" autocomplete="off">
+        <div class="panel-head"><span class="ph-num">01</span><h2>基坑参数</h2><span class="ph-en">Input</span></div>
+        <div class="panel-body">
+          <div class="fields cols-2">
+            <label class="field">
+              <span class="f-label">坑底长度 <var>a</var></span>
+              <span class="f-input"><input type="number" id="f_a" value="20" step="0.5" min="0.5"><span class="f-unit">m</span></span>
+              <span class="f-hint">基础或地下室垫层外缘尺寸</span>
+            </label>
+            <label class="field">
+              <span class="f-label">坑底宽度 <var>b</var></span>
+              <span class="f-input"><input type="number" id="f_b" value="15" step="0.5" min="0.5"><span class="f-unit">m</span></span>
+              <span class="f-hint">另一方向底边尺寸</span>
+            </label>
+            <label class="field">
+              <span class="f-label">开挖深度 <var>h</var></span>
+              <span class="f-input"><input type="number" id="f_h" value="4" step="0.1" min="0.2"><span class="f-unit">m</span></span>
+              <span class="f-hint">自然地面至坑底，含垫层厚度</span>
+            </label>
+            <label class="field">
+              <span class="f-label">坡度系数 <var>m</var></span>
+              <span class="f-input"><input type="number" id="f_m" value="0.5" step="0.05" min="0" max="2"><span class="f-unit">1:m</span></span>
+              <span class="f-hint">坡率 1:0.5 填 0.5；1:1 填 1.0；不放坡填 0</span>
+            </label>
+            <label class="field">
+              <span class="f-label">工作面宽度 <var>c</var></span>
+              <span class="f-input"><input type="number" id="f_c" value="0.3" step="0.1" min="0" max="3"><span class="f-unit">m</span></span>
+              <span class="f-hint">每侧增加的操作面，砖模 0.2、支模 0.3~0.8</span>
+            </label>
+            <label class="field">
+              <span class="f-label">基础／地下室体积</span>
+              <span class="f-input"><input type="number" id="f_vf" value="0" step="10" min="0"><span class="f-unit">m³</span></span>
+              <span class="f-hint">用于算回填量，填 0 则只算开挖</span>
+            </label>
+            <label class="field">
+              <span class="f-label">土方松散系数 <var>Ks</var></span>
+              <span class="f-input"><input type="number" id="f_ks" value="1.3" step="0.05" min="1" max="2"><span class="f-unit">—</span></span>
+              <span class="f-hint">天然方换算虚方，一般 1.25~1.35</span>
+            </label>
+            <label class="field">
+              <span class="f-label">单车容量</span>
+              <span class="f-input"><input type="number" id="f_truck" value="12" step="1" min="2" max="40"><span class="f-unit">m³</span></span>
+              <span class="f-hint">自卸车实际装载量，按车型调整</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit">计 算</button>
+            <button class="btn btn-ghost" type="button" data-reset>恢复默认</button>
+            <button class="btn btn-ghost" type="button" data-copy="copy-src">复制结果</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">02</span><h2>计算结果</h2><span class="ph-en">Result</span></div>
+        <div class="result-hero">
+          <span class="rh-num" id="hero-num">—</span>
+          <span class="rh-unit">m³</span>
+          <span class="rh-label">开挖土方量（天然密实方）</span>
+        </div>
+        <div class="panel-body">
+          <div class="kv" id="out-kv"></div>
+          <div class="block-head" style="margin:20px 0 10px">分项明细</div>
+          <div class="table-wrap" id="out-table"></div>
+          <ul class="msgs" id="msgs" style="margin-top:16px"></ul>
+          <p class="result-note" id="copy-src" style="display:none"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block-head" id="formula">计算过程</div>
+    <div class="panel"><div class="panel-body"><pre class="formula-block" id="formula-out">—</pre></div></div>
+
+    <div class="block-head" id="notes">说明与依据</div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="notes">
+          <div class="note-item"><span class="n">01</span><span><b>体积公式。</b>按拟柱体（棱台）公式 V = h/6 · [A₁ + A₂ + 4A<sub>m</sub>]，A₁、A₂ 为底、顶面积，A<sub>m</sub> 为中截面面积。该式对四面等坡率的矩形基坑为精确解。</span></div>
+          <div class="note-item"><span class="n">02</span><span><b>放坡起点。</b>本工具假定从坑底起坡、全深放坡。实际工程常设置分级平台或上部直立下部放坡，此时应分段计算后累加。</span></div>
+          <div class="note-item"><span class="n">03</span><span><b>坡率取值。</b>临时性土质边坡坡率允许值可参照 JGJ 120-2012 与 GB 50007-2011 的有关规定。一般经验：硬塑粘性土 1:0.5~1:0.75，可塑 1:0.75~1:1.0，砂土 1:1.0~1:1.5，具体按土质、深度与地下水条件确定。</span></div>
+          <div class="note-item"><span class="n">04</span><span><b>安全提示。</b>开挖深度超过 5 m 的基坑（槽）或虽未超过 5 m 但地质条件、周边环境复杂的，应编制专项施工方案并组织专家论证（建质〔2009〕87 号）。</span></div>
+          <div class="note-item"><span class="n">05</span><span><b>未涵盖。</b>支护结构、降水、地表水导排、马道、土钉墙与桩锚体系的工程量均未计入。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pager">
+      <a href="formwork.html"><span class="pg-dir">← T-05</span><span class="pg-name">模板与混凝土工程量</span></a>
+      <a class="next" href="pile.html"><span class="pg-dir">T-07 →</span><span class="pg-name">桩基竖向承载力估算</span></a>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供工程参考 · 须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/earthwork.js"></script>
+</body>
+</html>

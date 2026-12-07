@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>钢筋锚固与搭接长度 · 筑算 CALCIVIL</title>
+<meta name="description" content="按 GB 50010-2010 计算钢筋基本锚固长度 lab、锚固长度 la、抗震锚固 laE 与搭接长度 ll，含修正系数与最小构造限值。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#tools" class="is-active">工具库</a>
+      <a href="#formula">计算式</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">T-04 / 07</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main class="wrap tool-shell">
+  <aside class="tool-aside">
+    <a class="back-link" href="../index.html#tools">返回工具库</a>
+    <div class="aside-label">计算器</div>
+    <ul class="aside-list">
+      <li><a href="concrete-mix.html">T-01 混凝土配合比</a></li>
+      <li><a href="rebar.html">T-02 钢筋截面与重量</a></li>
+      <li><a href="beam-flexure.html">T-03 矩形截面受弯配筋</a></li>
+      <li><a href="anchor-length.html" class="is-active">T-04 锚固与搭接长度</a></li>
+      <li><a href="formwork.html">T-05 模板与混凝土量</a></li>
+      <li><a href="earthwork.html">T-06 基坑土方量</a></li>
+      <li><a href="pile.html">T-07 桩基承载力</a></li>
+    </ul>
+    <div class="aside-label">依据</div>
+    <p class="aside-note">
+      <b>GB 50010-2010</b><br>
+      8.3 节 钢筋的锚固<br>
+      8.4 节 钢筋的连接<br><br>
+      <b>22G101-1</b><br>
+      受拉钢筋抗震锚固长度 laE
+    </p>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <div class="eyebrow"><span>ANCHORAGE &amp; LAP LENGTH</span><span>·</span><span>GB 50010 / 22G101-1</span></div>
+      <h1>钢筋锚固与搭接长度</h1>
+      <p>按基本锚固长度 lab = α·(fy/ft)·d 计算，逐项叠加修正系数得 la，再按抗震等级与搭接率得 laE、ll。结果可直接用于钢筋翻样与下料长度复核。</p>
+    </div>
+
+    <div class="calc-grid">
+      <form class="panel" id="form" autocomplete="off">
+        <div class="panel-head"><span class="ph-num">01</span><h2>锚固参数</h2><span class="ph-en">Input</span></div>
+        <div class="panel-body">
+          <div class="fields cols-2">
+            <label class="field">
+              <span class="f-label">混凝土强度等级</span>
+              <span class="f-input">
+                <select id="f_conc">
+                  <option value="20">C20</option><option value="25">C25</option>
+                  <option value="30" selected>C30</option><option value="35">C35</option>
+                  <option value="40">C40</option><option value="45">C45</option>
+                  <option value="50">C50</option><option value="55">C55</option><option value="60">C60</option>
+                </select>
+              </span>
+              <span class="f-hint">取 ft 设计值，混凝土等级越高锚固越短</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">钢筋级别</span>
+              <span class="f-input">
+                <select id="f_steel">
+                  <option value="HPB300">HPB300（光圆）</option>
+                  <option value="HRB400" selected>HRB400</option>
+                  <option value="HRB500">HRB500</option>
+                </select>
+              </span>
+              <span class="f-hint">α：光圆 0.16，带肋 0.14</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">钢筋直径 <var>d</var></span>
+              <span class="f-input"><input type="number" id="f_d" value="20" step="1" min="6" max="40"><span class="f-unit">mm</span></span>
+              <span class="f-hint">直径 &gt; 25 mm 时锚固长度修正 ×1.10</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">抗震等级</span>
+              <span class="f-input">
+                <select id="f_seis">
+                  <option value="0">非抗震</option>
+                  <option value="1">一级</option>
+                  <option value="2">二级</option>
+                  <option value="3" selected>三级</option>
+                  <option value="4">四级</option>
+                </select>
+              </span>
+              <span class="f-hint">ζaE：一、二级 1.15；三级 1.05；四级 1.00</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">保护层厚度</span>
+              <span class="f-input">
+                <select id="f_cover">
+                  <option value="0" selected>不修正（&lt; 3d）</option>
+                  <option value="0.8">≥ 3d（×0.80）</option>
+                  <option value="0.7">≥ 5d（×0.70）</option>
+                </select>
+              </span>
+              <span class="f-hint">该系数不与其它修正系数连乘（8.3.2）</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">搭接接头面积百分率</span>
+              <span class="f-input">
+                <select id="f_lap">
+                  <option value="25" selected>≤ 25%</option>
+                  <option value="50">50%</option>
+                  <option value="100">100%</option>
+                </select>
+              </span>
+              <span class="f-hint">ζl：1.2 / 1.4 / 1.6</span>
+            </label>
+          </div>
+
+          <fieldset class="fieldset" style="margin-top:18px">
+            <legend class="fs-title">其他修正系数</legend>
+            <label class="check"><input type="checkbox" id="cb_d25"> 带肋钢筋直径大于 25 mm <small>×1.10</small></label>
+            <label class="check"><input type="checkbox" id="cb_epoxy"> 环氧树脂涂层钢筋 <small>×1.25</small></label>
+            <label class="check"><input type="checkbox" id="cb_disturb"> 施工过程中易受扰动的钢筋 <small>×1.10</small></label>
+          </fieldset>
+
+          <div class="actions">
+            <button class="btn" type="submit">计 算</button>
+            <button class="btn btn-ghost" type="button" data-reset>恢复默认</button>
+            <button class="btn btn-ghost" type="button" data-copy="copy-src">复制结果</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">02</span><h2>计算结果</h2><span class="ph-en">Result</span></div>
+        <div class="result-hero">
+          <span class="rh-num" id="hero-num">—</span>
+          <span class="rh-unit">mm</span>
+          <span class="rh-label" id="hero-label">锚固长度 la</span>
+        </div>
+        <div class="panel-body">
+          <div class="kv" id="out-kv"></div>
+          <div class="block-head" style="margin:20px 0 10px">随直径变化的锚固长度</div>
+          <div class="table-wrap" id="out-table"></div>
+          <ul class="msgs" id="msgs" style="margin-top:16px"></ul>
+          <p class="result-note" id="copy-src" style="display:none"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block-head" id="formula">计算过程</div>
+    <div class="panel"><div class="panel-body"><pre class="formula-block" id="formula-out">—</pre></div></div>
+
+    <div class="block-head" id="notes">说明与依据</div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="notes">
+          <div class="note-item"><span class="n">01</span><span><b>基本锚固长度。</b>lab = α·(fy/ft)·d（GB 50010 8.3.1）。α 为锚固钢筋外形系数：光圆 0.16，带肋 0.14。</span></div>
+          <div class="note-item"><span class="n">02</span><span><b>修正系数。</b>la = ζa·lab，且不小于 200 mm。当带肋钢筋锚固长度修正系数多于一项时连乘，但保护层 0.8、0.7 两项不与其它项连乘，本工具按此规则处理。</span></div>
+          <div class="note-item"><span class="n">03</span><span><b>抗震锚固。</b>laE = ζaE·la。一、二级 1.15，三级 1.05，四级 1.00（GB 50010 11.1.7）。</span></div>
+          <div class="note-item"><span class="n">04</span><span><b>搭接长度。</b>ll = ζl·la，任何情况下不小于 300 mm。接头面积百分率 ≤25% 取 1.2，50% 取 1.4，100% 取 1.6。</span></div>
+          <div class="note-item"><span class="n">05</span><span><b>未涵盖。</b>本工具不含弯钩、机械锚固（锚板、螺栓锚头）、梁柱节点区锚固构造、以及受压钢筋锚固（可取 0.7la 且不小于 200 mm），请按 22G101-1 详图确定。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pager">
+      <a href="beam-flexure.html"><span class="pg-dir">← T-03</span><span class="pg-name">单筋矩形截面受弯配筋</span></a>
+      <a class="next" href="formwork.html"><span class="pg-dir">T-05 →</span><span class="pg-name">模板与混凝土工程量</span></a>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供工程参考 · 须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/anchor-length.js"></script>
+</body>
+</html>

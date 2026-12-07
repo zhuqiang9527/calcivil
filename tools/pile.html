@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桩基竖向承载力估算 · 筑算 CALCIVIL</title>
+<meta name="description" content="按 JGJ 94-2008 经验参数法分层累加桩侧阻力与桩端阻力，计算单桩竖向极限承载力标准值与承载力特征值。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#tools" class="is-active">工具库</a>
+      <a href="#formula">计算式</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">T-07 / 07</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<template id="row-tpl">
+  <div class="row-line" data-row style="grid-template-columns:1.3fr .9fr .9fr 1fr 32px">
+    <input class="l-name" type="text" aria-label="土层名称" placeholder="土层名称">
+    <input class="l-h" type="number" step="0.5" min="0" aria-label="层厚 m">
+    <input class="l-q" type="number" step="5" min="0" aria-label="侧阻力 kPa">
+    <span class="l-r">—</span>
+    <button type="button" class="row-del" title="删除该层" aria-label="删除该层">×</button>
+  </div>
+</template>
+
+<main class="wrap tool-shell">
+  <aside class="tool-aside">
+    <a class="back-link" href="../index.html#tools">返回工具库</a>
+    <div class="aside-label">计算器</div>
+    <ul class="aside-list">
+      <li><a href="concrete-mix.html">T-01 混凝土配合比</a></li>
+      <li><a href="rebar.html">T-02 钢筋截面与重量</a></li>
+      <li><a href="beam-flexure.html">T-03 矩形截面受弯配筋</a></li>
+      <li><a href="anchor-length.html">T-04 锚固与搭接长度</a></li>
+      <li><a href="formwork.html">T-05 模板与混凝土量</a></li>
+      <li><a href="earthwork.html">T-06 基坑土方量</a></li>
+      <li><a href="pile.html" class="is-active">T-07 桩基承载力</a></li>
+    </ul>
+    <div class="aside-label">依据</div>
+    <p class="aside-note">
+      <b>JGJ 94-2008</b><br>
+      建筑桩基技术规范<br>
+      5.3.5 经验参数法<br>
+      5.3.10 后注浆增强系数
+    </p>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <div class="eyebrow"><span>PILE BEARING CAPACITY</span><span>·</span><span>JGJ 94-2008</span></div>
+      <h1>桩基竖向承载力估算</h1>
+      <p>按经验参数法分层累加桩侧摩阻力与桩端阻力，得到单桩竖向极限承载力标准值 Quk 与特征值 Ra。用于方案阶段选桩、估桩长，最终承载力须以静载试验为准。</p>
+    </div>
+
+    <div class="calc-grid">
+      <form class="panel" id="form" autocomplete="off">
+        <div class="panel-head"><span class="ph-num">01</span><h2>桩与土层参数</h2><span class="ph-en">Input</span></div>
+        <div class="panel-body">
+
+          <div class="fields cols-3">
+            <label class="field">
+              <span class="f-label">桩径 <var>d</var></span>
+              <span class="f-input"><input type="number" id="f_d" value="800" step="50" min="200" max="3000"><span class="f-unit">mm</span></span>
+              <span class="f-hint">按桩身直径，不含扩底</span>
+            </label>
+            <label class="field">
+              <span class="f-label">桩端持力层 <var>qpk</var></span>
+              <span class="f-input"><input type="number" id="f_qpk" value="2500" step="100" min="0"><span class="f-unit">kPa</span></span>
+              <span class="f-hint">查地勘报告或 JGJ 94 表 5.3.5-2</span>
+            </label>
+            <label class="field">
+              <span class="f-label">后注浆系数 <var>βp</var></span>
+              <span class="f-input"><input type="number" id="f_bp" value="1.0" step="0.1" min="1" max="2"><span class="f-unit">—</span></span>
+              <span class="f-hint">不注浆取 1.0；桩端后注浆取 1.2~1.4</span>
+            </label>
+          </div>
+
+          <div class="block-head" style="margin:22px 0 10px">土层分层</div>
+
+          <div class="table-caption" style="display:grid;grid-template-columns:1.3fr .9fr .9fr 1fr 32px;gap:8px">
+            <span>土层名称</span><span>层厚 m</span><span>qsik kPa</span><span>侧阻力 kN</span><span></span>
+          </div>
+
+          <div class="rows" id="layer-rows"></div>
+
+          <button type="button" class="link-btn" id="add-layer" style="margin-top:10px">＋ 添加土层</button>
+
+          <div class="actions">
+            <button class="btn" type="submit">计 算</button>
+            <button class="btn btn-ghost" type="button" data-reset>恢复默认</button>
+            <button class="btn btn-ghost" type="button" data-copy="copy-src">复制结果</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">02</span><h2>计算结果</h2><span class="ph-en">Result</span></div>
+        <div class="result-hero">
+          <span class="rh-num" id="hero-num">—</span>
+          <span class="rh-unit">kN</span>
+          <span class="rh-label" id="hero-label">单桩竖向承载力特征值 Ra</span>
+        </div>
+        <div class="panel-body">
+          <div class="kv" id="out-kv"></div>
+
+          <div class="block-head" style="margin:20px 0 10px">侧阻 / 端阻构成</div>
+          <div id="out-bars"></div>
+
+          <div class="block-head" style="margin:20px 0 10px">分层汇总</div>
+          <div class="table-wrap" id="out-table"></div>
+
+          <ul class="msgs" id="msgs" style="margin-top:16px"></ul>
+          <p class="result-note" id="copy-src" style="display:none"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block-head" id="formula">计算过程</div>
+    <div class="panel"><div class="panel-body"><pre class="formula-block" id="formula-out">—</pre></div></div>
+
+    <div class="block-head" id="notes">说明与依据</div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="notes">
+          <div class="note-item"><span class="n">01</span><span><b>极限承载力。</b>Quk = Qsk + Qpk = u·Σqsik·li + βp·qpk·Ap（JGJ 94 5.3.5、5.3.10）。u 为桩身周长，Ap 为桩端面积。</span></div>
+          <div class="note-item"><span class="n">02</span><span><b>特征值。</b>Ra = Quk / 2。该安全系数适用于初步设计阶段的经验估算；施工图阶段应以静载试验结果为准。</span></div>
+          <div class="note-item"><span class="n">03</span><span><b>参数来源。</b>qsik、qpk 应取自工程地质勘察报告，或按 JGJ 94 表 5.3.5-1、5.3.5-2 取值。土层分层厚度按桩身穿越的天然土层划分，桩端应进入持力层一定深度。</span></div>
+          <div class="note-item"><span class="n">04</span><span><b>未涵盖。</b>负摩阻力、软弱下卧层验算、群桩效应、桩身强度与压屈、抗拔与水平承载力、沉渣与后注浆施工质量影响均未计入。</span></div>
+          <div class="note-item"><span class="n">05</span><span><b>提醒。</b>估算值与实测值常有 20%~30% 差异。重要工程、复杂地质或大直径桩，必须通过静载荷试验或自平衡法验证。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pager">
+      <a href="earthwork.html"><span class="pg-dir">← T-06</span><span class="pg-name">基坑放坡土方量</span></a>
+      <a class="next" href="../index.html#tools"><span class="pg-dir">目录 →</span><span class="pg-name">返回工具库</span></a>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供工程参考 · 须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/pile.js"></script>
+</body>
+</html>

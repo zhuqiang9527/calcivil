@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标准横断面设计 · 筑算 CALCIVIL</title>
+<meta name="description" content="公路与城市道路标准横断面设计工具：按 JTG B01/D20 与 CJJ 37 取参数，实时生成彩色横断面，支持导出 DXF、SVG、PNG 与打印。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/road.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#road" class="is-active">道路工具</a>
+      <a href="../index.html#general">通用计算</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">R-01 / 04</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main class="wrap rs-main">
+
+  <div class="rs-top">
+    <div>
+      <a class="back-link" href="../index.html">返回首页</a>
+      <div class="eyebrow">ROAD CROSS SECTION · JTG / CJJ</div>
+      <h1>标准横断面设计</h1>
+      <p class="rs-sub">公路与城市道路双体系。改动任一参数即时重绘，尺寸链、坡度、图例、图签自动更新，可导出 DXF 进 CAD 深化。</p>
+    </div>
+    <div class="rs-actions">
+      <button class="btn" id="btn-dxf">导出 DXF</button>
+      <button class="btn btn-ghost" id="btn-svg">SVG</button>
+      <button class="btn btn-ghost" id="btn-png">PNG</button>
+      <button class="btn btn-ghost" id="btn-print">打印</button>
+    </div>
+  </div>
+
+  <div class="rs-export" id="export-bar" hidden>
+    <span class="rs-export-ok">✓</span>
+    <span class="rs-export-name" id="export-name">—</span>
+    <a class="rs-export-link" id="export-link" download>保存文件</a>
+    <button class="link-btn" id="export-copy" type="button">复制内容</button>
+    <button class="link-btn" id="export-close" type="button">关闭</button>
+    <span class="rs-export-hint" id="export-hint"></span>
+  </div>
+
+  <div class="rs-layout">
+
+    <!-- ================= 侧栏 ================= -->
+    <aside class="rs-side">
+
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">01</span><h2>基本参数</h2><span class="ph-en">Base</span></div>
+        <div class="panel-body">
+          <div class="seg" id="sys-seg" style="width:100%;margin-bottom:12px">
+            <button type="button" data-sys="hw" style="flex:1">公路 JTG</button>
+            <button type="button" data-sys="ur" class="is-on" style="flex:1">城市道路 CJJ</button>
+          </div>
+          <div class="rs-fields">
+            <label class="field rs-full">
+              <span class="f-label">典型断面预设</span>
+              <span class="f-input"><select id="f_preset"></select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">道路等级</span>
+              <span class="f-input"><select id="f_level"></select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">设计速度 <span class="f-unit" style="border:0;padding:0;background:none">km/h</span></span>
+              <span class="f-input"><select id="f_speed"></select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">断面形式</span>
+              <span class="f-input"><select id="f_form"></select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">车道数（双向）</span>
+              <span class="f-input"><select id="f_lanes">
+                <option value="2">2</option><option value="4">4</option>
+                <option value="6" selected>6</option><option value="8">8</option>
+              </select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">车道类型</span>
+              <span class="f-input"><select id="f_laneType">
+                <option value="mixed" selected>大型车 / 混行</option>
+                <option value="car">小客车专用</option>
+              </select></span>
+            </label>
+            <label class="field">
+              <span class="f-label">红线宽度</span>
+              <span class="f-input"><input type="number" id="f_redLine" value="40" step="0.5" min="0"><span class="f-unit">m</span></span>
+            </label>
+          </div>
+          <p class="rs-note" id="std-note" style="margin-top:10px"></p>
+        </div>
+      </div>
+
+      <details class="rs-group" open>
+        <summary>断面组成 <span class="rs-count">m</span></summary>
+        <div class="rs-group-body">
+          <div class="rs-fields">
+            <label class="field"><span class="f-label">车道宽</span>
+              <span class="f-input"><input type="number" id="f_laneW" value="3.50" step="0.05" min="2.5" max="4"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">路缘带（内侧）</span>
+              <span class="f-input"><input type="number" id="f_curbIn" value="0.25" step="0.05" min="0" max="1"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">中央分隔带</span>
+              <span class="f-input"><input type="number" id="f_median" value="2.0" step="0.1" min="0" max="10"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">两侧带（单侧）</span>
+              <span class="f-input"><input type="number" id="f_sideMedian" value="1.5" step="0.1" min="0" max="8"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">非机动车道</span>
+              <span class="f-input"><input type="number" id="f_bike" value="3.0" step="0.1" min="0" max="8"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">人行道</span>
+              <span class="f-input"><input type="number" id="f_sidewalk" value="3.5" step="0.1" min="0" max="10"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">绿化带</span>
+              <span class="f-input"><input type="number" id="f_verge" value="0" step="0.1" min="0" max="6"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">设施带</span>
+              <span class="f-input"><input type="number" id="f_facility" value="0" step="0.1" min="0" max="4"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">硬路肩</span>
+              <span class="f-input"><input type="number" id="f_shoulder" value="0" step="0.1" min="0" max="5"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">土路肩</span>
+              <span class="f-input"><input type="number" id="f_soil" value="0" step="0.05" min="0" max="2"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">应急车道</span>
+              <span class="f-input"><input type="number" id="f_emergency" value="0" step="0.1" min="0" max="4"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">边沟（顶宽）</span>
+              <span class="f-input"><input type="number" id="f_ditch" value="0" step="0.1" min="0" max="4"><span class="f-unit">m</span></span></label>
+            <label class="field"><span class="f-label">路堤边坡 1:m</span>
+              <span class="f-input"><input type="number" id="f_slopeM" value="1.5" step="0.1" min="0" max="3"><span class="f-unit">—</span></span></label>
+          </div>
+        </div>
+      </details>
+
+      <details class="rs-group">
+        <summary>横坡与缘石 <span class="rs-count">%</span></summary>
+        <div class="rs-group-body">
+          <div class="rs-fields">
+            <label class="field"><span class="f-label">车行道横坡</span>
+              <span class="f-input"><input type="number" id="f_slopeLane" value="2.0" step="0.1" min="0.5" max="4"><span class="f-unit">%</span></span></label>
+            <label class="field"><span class="f-label">路肩横坡</span>
+              <span class="f-input"><input type="number" id="f_slopeSh" value="3.0" step="0.1" min="0.5" max="5"><span class="f-unit">%</span></span></label>
+            <label class="field"><span class="f-label">人行道横坡</span>
+              <span class="f-input"><input type="number" id="f_slopeWalk" value="2.0" step="0.1" min="0.5" max="4"><span class="f-unit">%</span></span></label>
+            <label class="field"><span class="f-label">缘石高度</span>
+              <span class="f-input"><input type="number" id="f_curbH" value="0.15" step="0.01" min="0" max="0.4"><span class="f-unit">m</span></span></label>
+          </div>
+        </div>
+      </details>
+
+      <details class="rs-group">
+        <summary>路面结构 <span class="rs-count" id="pave-sum">—</span></summary>
+        <div class="rs-group-body">
+          <div id="pave-rows"></div>
+          <div class="pave-total"><span>结构总厚</span><b id="pave-total">—</b></div>
+        </div>
+      </details>
+
+      <details class="rs-group">
+        <summary>图签 <span class="rs-count">Title</span></summary>
+        <div class="rs-group-body">
+          <div class="rs-fields">
+            <label class="field rs-full"><span class="f-label">工程名称</span>
+              <span class="f-input"><input type="text" id="f_project" placeholder="例如：××路改扩建工程" style="font-family:var(--sans)"></span></label>
+            <label class="field"><span class="f-label">图号</span>
+              <span class="f-input"><input type="text" id="f_no" value="RD-SEC-01" style="font-family:var(--mono)"></span></label>
+            <label class="field"><span class="f-label">比例</span>
+              <span class="f-input"><select id="f_scale">
+                <option value="1:50">1:50</option>
+                <option value="1:100" selected>1:100</option>
+                <option value="1:200">1:200</option>
+                <option value="1:500">1:500</option>
+              </select></span></label>
+          </div>
+        </div>
+      </details>
+
+    </aside>
+
+    <!-- ================= 图面 ================= -->
+    <section class="rs-stage">
+      <div class="rs-bar">
+        <div class="seg" id="theme-seg">
+          <button type="button" data-theme="dark" class="is-on">蓝图</button>
+          <button type="button" data-theme="paper">白纸</button>
+        </div>
+        <label class="check"><input type="checkbox" id="cb-dims" checked> 尺寸</label>
+        <label class="check"><input type="checkbox" id="cb-labels" checked> 名称</label>
+        <label class="check"><input type="checkbox" id="cb-pave" checked> 结构层</label>
+        <span style="margin-left:auto" class="tag" id="std-tag">CJJ 37-2012</span>
+      </div>
+
+      <div class="rs-canvas" id="canvas"></div>
+      <div class="rs-titlebar" id="titlebar"></div>
+      <div class="rs-legend-bar" id="legend"></div>
+
+      <div class="rs-stats" id="stats"></div>
+
+      <ul class="msgs" id="msgs" style="margin-top:14px"></ul>
+
+      <p class="rs-note" id="notes">
+        <b>提示：</b>参数默认值标「常用值」的，施工图阶段须按规范表格逐条核对；标「规范值」的取自条文正文。
+        边坡按 2 m 高度示意，不代表实际填挖高度；渐变段、超高过渡、桥隧段需另行出图。
+      </p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供方案参考 · 施工图须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/core/config.js"></script>
+<script src="../assets/js/core/util.js"></script>
+<script src="../assets/js/core/standards.js"></script>
+<script src="../assets/js/core/section-model.js"></script>
+<script src="../assets/js/core/draw-svg.js"></script>
+<script src="../assets/js/core/export-dxf.js"></script>
+<script src="../assets/js/data/presets.js"></script>
+<script src="../assets/js/tools/road-section.js"></script>
+</body>
+</html>

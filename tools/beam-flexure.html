@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单筋矩形截面受弯配筋 · 筑算 CALCIVIL</title>
+<meta name="description" content="按 GB 50010-2010 计算单筋矩形截面梁的纵向受拉钢筋面积，校核相对受压区高度、配筋率与最小配筋要求，并给出候选配筋方案。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060e19'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3Cpath d='M8 22 L16 9 L24 22' fill='none' stroke='%23f0a84e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span>筑</span></span>
+      <span class="brand-txt"><span class="brand-cn">筑算</span><span class="brand-en">CALCIVIL</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#tools" class="is-active">工具库</a>
+      <a href="#formula">计算式</a>
+      <a href="#notes">说明</a>
+    </nav>
+    <span class="head-meta">T-03 / 07</span>
+    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="nav">☰</button>
+  </div>
+</header>
+
+<main class="wrap tool-shell">
+  <aside class="tool-aside">
+    <a class="back-link" href="../index.html#tools">返回工具库</a>
+    <div class="aside-label">计算器</div>
+    <ul class="aside-list">
+      <li><a href="concrete-mix.html">T-01 混凝土配合比</a></li>
+      <li><a href="rebar.html">T-02 钢筋截面与重量</a></li>
+      <li><a href="beam-flexure.html" class="is-active">T-03 矩形截面受弯配筋</a></li>
+      <li><a href="anchor-length.html">T-04 锚固与搭接长度</a></li>
+      <li><a href="formwork.html">T-05 模板与混凝土量</a></li>
+      <li><a href="earthwork.html">T-06 基坑土方量</a></li>
+      <li><a href="pile.html">T-07 桩基承载力</a></li>
+    </ul>
+    <div class="aside-label">依据</div>
+    <p class="aside-note">
+      <b>GB 50010-2010</b><br>
+      混凝土结构设计规范（2015 年版）<br>
+      6.2 节 正截面承载力计算<br>
+      8.5 节 最小配筋率
+    </p>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <div class="eyebrow"><span>RECTANGULAR SECTION FLEXURE</span><span>·</span><span>GB 50010-2010</span></div>
+      <h1>单筋矩形截面受弯配筋</h1>
+      <p>由设计弯矩 M 反算纵向受拉钢筋面积 As，并校核截面是否超筋、配筋率是否满足最小配筋要求。仅适用于矩形截面、单筋、正截面受弯的适筋梁。</p>
+    </div>
+
+    <div class="calc-grid">
+      <form class="panel" id="form" autocomplete="off">
+        <div class="panel-head"><span class="ph-num">01</span><h2>截面与荷载</h2><span class="ph-en">Input</span></div>
+        <div class="panel-body">
+          <div class="fields cols-2">
+            <label class="field">
+              <span class="f-label">混凝土强度等级</span>
+              <span class="f-input">
+                <select id="f_conc">
+                  <option value="20">C20</option><option value="25">C25</option>
+                  <option value="30" selected>C30</option><option value="35">C35</option>
+                  <option value="40">C40</option><option value="45">C45</option>
+                  <option value="50">C50</option><option value="55">C55</option><option value="60">C60</option>
+                </select>
+              </span>
+              <span class="f-hint">fc、ft 取规范表 4.1.4 设计值</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">钢筋级别</span>
+              <span class="f-input">
+                <select id="f_steel">
+                  <option value="HPB300">HPB300</option>
+                  <option value="HRB400" selected>HRB400</option>
+                  <option value="HRB500">HRB500</option>
+                </select>
+              </span>
+              <span class="f-hint">fy：270 / 360 / 435 MPa</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">截面宽度 <var>b</var></span>
+              <span class="f-input"><input type="number" id="f_b" value="250" step="10" min="100" max="2000"><span class="f-unit">mm</span></span>
+              <span class="f-hint">梁宽，宜取 50 mm 的倍数</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">截面高度 <var>h</var></span>
+              <span class="f-input"><input type="number" id="f_h" value="500" step="10" min="200" max="3000"><span class="f-unit">mm</span></span>
+              <span class="f-hint">梁高，h/b 宜取 1.5~2.5</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">截面有效高度 <var>h0</var></span>
+              <span class="f-input"><input type="number" id="f_as" value="40" step="5" min="20" max="300"><span class="f-unit">mm</span></span>
+              <span class="f-hint">受拉筋合力点至受拉边缘距离：单排约 35~45，双排约 60~75</span>
+            </label>
+
+            <label class="field">
+              <span class="f-label">弯矩设计值 <var>M</var></span>
+              <span class="f-input"><input type="number" id="f_M" value="120" step="5" min="1"><span class="f-unit">kN·m</span></span>
+              <span class="f-hint">基本组合下的弯矩设计值，不含安全系数</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit">计 算</button>
+            <button class="btn btn-ghost" type="button" data-reset>恢复默认</button>
+            <button class="btn btn-ghost" type="button" data-copy="copy-src">复制结果</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head"><span class="ph-num">02</span><h2>计算结果</h2><span class="ph-en">Result</span></div>
+        <div class="result-hero">
+          <span class="rh-num" id="hero-num">—</span>
+          <span class="rh-unit">mm²</span>
+          <span class="rh-label" id="hero-label">纵向受拉钢筋面积 As</span>
+        </div>
+        <div class="panel-body">
+          <div class="kv" id="out-kv"></div>
+          <div class="block-head" style="margin:20px 0 10px">候选配筋方案</div>
+          <div class="table-wrap" id="out-table"></div>
+          <ul class="msgs" id="msgs" style="margin-top:16px"></ul>
+          <p class="result-note" id="copy-src" style="display:none"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block-head" id="formula">计算过程</div>
+    <div class="panel"><div class="panel-body"><pre class="formula-block" id="formula-out">—</pre></div></div>
+
+    <div class="block-head" id="notes">说明与依据</div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="notes">
+          <div class="note-item"><span class="n">01</span><span><b>基本假定。</b>平截面假定、混凝土受拉不计、钢筋与混凝土粘结良好。混凝土压应力按等效矩形应力图取 α1·fc，受压区高度 x = ξ·h0（GB 50010 6.2.1、6.2.6、6.2.10）。</span></div>
+          <div class="note-item"><span class="n">02</span><span><b>适筋条件。</b>ξ ≤ ξb 且 αs ≤ αs,max = ξb(1−ξb/2)。超出时截面尺寸不足，应加大截面、提高混凝土等级或改为双筋截面。</span></div>
+          <div class="note-item"><span class="n">03</span><span><b>最小配筋率。</b>ρmin = max(0.20%, 0.45ft/fy)。计算所得 As 小于 ρmin·b·h 时按构造取 As,min（GB 50010 8.5.1）。</span></div>
+          <div class="note-item"><span class="n">04</span><span><b>尚未验算。</b>斜截面受剪、裂缝宽度、挠度、抗震构造（箍筋加密、纵筋配筋率上下限）以及双向受弯、T 形截面等工况，须另行计算。</span></div>
+          <div class="note-item"><span class="n">05</span><span><b>构造提示。</b>梁端纵筋伸入支座锚固、支座负筋截断位置、腰筋设置等应满足 22G101-1 与 GB 50010 第 9 章要求。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="pager">
+      <a href="rebar.html"><span class="pg-dir">← T-02</span><span class="pg-name">钢筋截面面积与理论重量</span></a>
+      <a class="next" href="anchor-length.html"><span class="pg-dir">T-04 →</span><span class="pg-name">钢筋锚固与搭接长度</span></a>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bot">
+      <span>© <span data-year>2026</span> CALCIVIL · 筑算</span>
+      <span>结果仅供工程参考 · 须经注册工程师审核</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/beam-flexure.js"></script>
+</body>
+</html>

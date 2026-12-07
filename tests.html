@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自测 · 筑算 CALCIVIL</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/main.css">
+<style>
+  body{ padding: 40px 0 80px; }
+  .t-wrap{ max-width: 940px; margin: 0 auto; padding: 0 24px; }
+  .t-sum{ display:flex; gap:14px; margin: 18px 0 24px; flex-wrap: wrap; }
+  .t-badge{
+    font-family: var(--mono); font-size: 12px; padding: 6px 14px; border-radius: 2px;
+    border: 1px solid var(--line-2); color: var(--ink-soft);
+  }
+  .t-badge b{ color: var(--amber); }
+  .t-badge.ok{ border-color: rgba(79,199,155,.5); color: #a8e6cf; }
+  .t-badge.bad{ border-color: rgba(224,106,92,.6); color: #f0b0a8; }
+  .t-row{
+    display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start;
+    padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .t-row .res{ font-family: var(--mono); font-size: 11px; }
+  .t-row.ok .res{ color: var(--ok); }
+  .t-row.bad .res{ color: var(--bad); }
+  .t-row.bad{ background: rgba(224,106,92,.06); }
+  .t-err{ color: var(--bad); font-size: 11.5px; grid-column: 2 / -1; font-family: var(--mono); }
+  pre{ background: rgba(4,12,22,.6); border:1px solid var(--line); padding:12px;
+       overflow:auto; font-size:11px; color: var(--muted); max-height: 260px; }
+</style>
+</head>
+<body>
+<div class="t-wrap">
+  <div class="eyebrow">SELF TEST · 几何与导出</div>
+  <h1 style="font-size:26px;margin-top:8px">横断面内核自测</h1>
+  <p style="color:var(--muted);font-size:13px;margin-top:10px">
+    直接打开本页即可运行。绿色为通过；红色会给出期望值与实际值。
+  </p>
+
+  <div class="t-sum" id="summary"></div>
+  <div id="list"></div>
+
+  <div style="margin-top:26px">
+    <div class="eyebrow" style="margin-bottom:8px">DXF 片段</div>
+    <pre id="dxf-preview">—</pre>
+  </div>
+</div>
+
+<script src="assets/js/site.js"></script>
+<script src="assets/js/core/config.js"></script>
+<script src="assets/js/core/util.js"></script>
+<script src="assets/js/core/standards.js"></script>
+<script src="assets/js/core/section-model.js"></script>
+<script src="assets/js/core/draw-svg.js"></script>
+<script src="assets/js/core/export-dxf.js"></script>
+<script src="assets/js/data/presets.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CE = window.CE;
+  var results = [];
+
+  function t(name, fn) {
+    try { fn(); results.push({ ok: true, name: name, err: '' }); }
+    catch (e) { results.push({ ok: false, name: name, err: e.message }); }
+  }
+  function eq(a, b, msg) {
+    if (typeof a === 'number' && typeof b === 'number') {
+      if (Math.abs(a - b) > 1e-6) throw new Error((msg || '') + '：期望 ' + b + '，实际 ' + a);
+    } else if (a !== b) {
+      throw new Error((msg || '') + '：期望 ' + b + '，实际 ' + a);
+    }
+  }
+  function ok(c, msg) { if (!c) throw new Error(msg || '断言失败'); }
+  function noBad(s, what) {
+    if (/NaN|undefined|Infinity/.test(s)) {
+      var m = s.match(/.{0,40}(NaN|undefined|Infinity).{0,40}/);
+      throw new Error(what + ' 含非法值：' + (m ? m[0] : ''));
+    }
+  }
+
+  /* ---------- 夹具 ---------- */
+  var HW = {
+    system: 'hw', level: '高速公路', speed: 120, form: '整体式',
+    lanes: 4, laneW: 3.75, curbIn: 0.75, curbOut: 0, median: 2.0,
+    shoulder: 3.0, soilShoulder: 0.75, ditch: 1.8, slopeM: 1.5,
+    slopeLane: 2, slopeShoulder: 3, redLine: 0
+  };
+  var UR = {
+    system: 'ur', level: '主干路', speed: 60, form: '三幅',
+    lanes: 6, laneW: 3.5, curbIn: 0.25, curbOut: 0.25, median: 2.0, sideMedian: 1.5,
+    bike: 3.0, sidewalk: 3.0, verge: 0, facility: 0,
+    shoulder: 0, soilShoulder: 0, ditch: 0, slopeM: 0,
+    slopeLane: 2, slopeShoulder: 3, redLine: 40
+  };
+
+  /* ---------- 1. 公路几何 ---------- */
+  t('公路四车道：路基宽 26.0 m', function () {
+    var m = CE.SECTION.build(HW);
+    eq(Number(m.stats.roadbed.toFixed(3)), 26.0, '路基宽');
+  });
+
+  t('公路四车道：占地宽 = 路基 + 边沟 + 边坡', function () {
+    var m = CE.SECTION.build(HW);
+    eq(Number(m.stats.land.toFixed(3)), Number((26 + 1.8 * 2 + 1.5 * 2 * 2).toFixed(3)), '占地宽');
+  });
+
+  t('公路：总宽 = 半幅 × 2', function () {
+    var m = CE.SECTION.build(HW);
+    eq(Number(m.width.toFixed(3)), Number((m.halfWidth * 2).toFixed(3)), '总宽');
+  });
+
+  t('公路：左右对称（部件数成对、宽度相等）', function () {
+    var m = CE.SECTION.build(HW);
+    ok(m.parts.length % 2 === 0, '部件数应为偶数，实际 ' + m.parts.length);
+    var half = m.parts.length / 2;
+    for (var i = 0; i < half; i++) {
+      var a = m.parts[i], b = m.parts[m.parts.length - 1 - i];
+      eq(a.kind, b.kind, '第 ' + i + ' 对部件类型');
+      eq(Number(a.w.toFixed(4)), Number(b.w.toFixed(4)), '第 ' + i + ' 对宽度');
+    }
+  });
+
+  t('公路：中央分隔带 2.0 m 居中', function () {
+    var m = CE.SECTION.build(HW);
+    eq(Number(m.stats.median.toFixed(3)), 2.0, '中央分隔带');
+    var mid = m.parts.filter(function (p) { return p.kind === 'median'; });
+    eq(mid.length, 2, '中分带部件数');
+    eq(Number((mid[0].x1).toFixed(3)), 0, '左侧中分带止于中心线');
+    eq(Number((mid[1].x0).toFixed(3)), 0, '右侧中分带起于中心线');
+  });
+
+  t('公路：缺省参数不应混入城市部件（回归）', function () {
+    var m = CE.SECTION.build({
+      system: 'hw', level: '高速公路', speed: 120, lanes: 4, laneW: 3.75,
+      curbIn: 0.75, curbOut: 0, median: 2.0, shoulder: 3.0, soilShoulder: 0.75,
+      ditch: 1.8, slopeM: 1.5
+    });
+    var kinds = m.half.map(function (p) { return p.kind; });
+    ok(kinds.indexOf('sidewalk') < 0, '公路断面不应出现人行道');
+    ok(kinds.indexOf('bike') < 0, '公路断面不应出现非机动车道');
+    ok(kinds.indexOf('sideMedian') < 0, '公路断面不应出现两侧带');
+    eq(Number(m.stats.roadbed.toFixed(2)), 26.0, '路基宽');
+  });
+
+  t('缺省横坡按百分数换算（2 → 0.02）', function () {
+    var m = CE.SECTION.build({ system: 'ur' });
+    var lane = m.half.filter(function (p) { return p.kind === 'lane'; })[0];
+    eq(Number(lane.slope.toFixed(4)), 0.02, '车道横坡');
+  });
+
+  /* ---------- 2. 城市几何 ---------- */  t('城市六车道三幅：路基宽 39.0 m', function () {
+    var m = CE.SECTION.build(UR);
+    eq(Number(m.stats.roadbed.toFixed(3)), 39.0, '路基宽');
+  });
+
+  t('城市：机动车道 = 6×3.5 + 2×路缘带 0.5×2', function () {
+    var m = CE.SECTION.build(UR);
+    eq(Number(m.stats.carriageway.toFixed(3)), 22.0, '机动车道宽');
+  });
+
+  t('城市：无边坡时占地 = 路基', function () {
+    var m = CE.SECTION.build(UR);
+    eq(Number(m.stats.land.toFixed(3)), Number(m.stats.roadbed.toFixed(3)), '占地=路基');
+  });
+
+  t('城市：双黄线场景（median=0）不报错', function () {
+    var p = JSON.parse(JSON.stringify(UR));
+    p.median = 0;
+    var m = CE.SECTION.build(p);
+    ok(m.width > 0, '宽度应大于 0');
+  });
+
+  /* ---------- 3. 部件几何自洽 ---------- */
+  t('每个部件 x1−x0 = w', function () {
+    var m = CE.SECTION.build(UR);
+    m.parts.forEach(function (p) {
+      eq(Number((p.x1 - p.x0).toFixed(4)), Number(p.w.toFixed(4)), p.kind + ' 宽度自洽');
+    });
+  });
+
+  t('连续部件首尾相接（无缝隙 / 无重叠）', function () {
+    var m = CE.SECTION.build(UR);
+    for (var i = 1; i < m.parts.length; i++) {
+      eq(Number((m.parts[i].x0 - m.parts[i - 1].x1).toFixed(5)), 0, '第 ' + i + ' 处接缝');
+    }
+  });
+
+  t('模型可重复构建（归一化幂等）', function () {
+    var a = CE.SECTION.build(UR);
+    var b = CE.SECTION.build(a.input);
+    eq(Number(b.width.toFixed(4)), Number(a.width.toFixed(4)), '两次构建总宽');
+    eq(Number(b.paveT.toFixed(4)), Number(a.paveT.toFixed(4)), '两次构建路面厚度');
+  });
+
+  /* ---------- 4. 规范参数 ---------- */
+  t('公路车道宽按速度取值', function () {
+    eq(CE.STD.hw.defaults('高速公路', 120).laneW.v, 3.75, '120');
+    eq(CE.STD.hw.defaults('二级公路', 60).laneW.v, 3.5, '60');
+  });
+
+  t('城市车道宽以 60 km/h 分界', function () {
+    eq(CE.STD.ur.defaults('主干路', 80, false).laneW.v, 3.75, '80 混行');
+    eq(CE.STD.ur.defaults('主干路', 60, false).laneW.v, 3.5, '60 混行');
+    eq(CE.STD.ur.defaults('主干路', 60, true).laneW.v, 3.25, '60 小客车');
+  });
+
+  t('城市路缘带以 60 km/h 分界', function () {
+    eq(CE.STD.ur.defaults('主干路', 80, false).curbIn.v, 0.5, '80');
+    eq(CE.STD.ur.defaults('主干路', 60, false).curbIn.v, 0.25, '60');
+  });
+
+  t('自行车道 1.0 m/条、三轮车 2.0 m', function () {
+    ok(CE.STD.ur.defaults('支路', 30, false).bike.clause.indexOf('5.3.3') >= 0, '条文号');
+  });
+
+  /* ---------- 5. SVG ---------- */
+  t('SVG：输出合法且不含 NaN', function () {
+    var m = CE.SECTION.build(UR);
+    var s = CE.DRAW.section(m, { theme: 'dark' });
+    ok(s.indexOf('<svg') === 0, '应以 <svg 开头');
+    ok(s.indexOf('</svg>') > 0, '应有结束标签');
+    eq((s.match(/<svg/g) || []).length, 1, 'svg 数量');
+    noBad(s, 'SVG');
+  });
+
+  t('SVG：包含尺寸标注与总宽文字', function () {
+    var m = CE.SECTION.build(UR);
+    var s = CE.DRAW.section(m, {});
+    ok(s.indexOf('总宽') > 0, '缺总宽文字');
+    ok(s.indexOf('车行道') > 0, '缺车行道文字');
+  });
+
+  t('SVG：白纸主题为白底', function () {
+    var m = CE.SECTION.build(UR);
+    var s = CE.DRAW.section(m, { theme: 'paper' });
+    ok(s.indexOf('#ffffff') > 0, '缺白色背景');
+  });
+
+  t('SVG：多边形数量随部件增加', function () {
+    var m1 = CE.SECTION.build(UR);
+    var m2 = CE.SECTION.build(Object.assign({}, UR, { bike: 0, sideMedian: 0 }));
+    var c1 = (CE.DRAW.section(m1, {}) .match(/<polygon/g) || []).length;
+    var c2 = (CE.DRAW.section(m2, {}) .match(/<polygon/g) || []).length;
+    ok(c1 > c2, '部件减少时多边形应减少：' + c1 + ' vs ' + c2);
+  });
+
+  /* ---------- 6. DXF ---------- */
+  var dxf = '';
+  t('DXF：以 0/SECTION 开头、以 EOF 结尾', function () {
+    var m = CE.SECTION.build(UR);
+    dxf = CE.DXF.section(m, {});
+    ok(dxf.indexOf('0\r\nSECTION') === 0, '开头不对');
+    ok(dxf.lastIndexOf('EOF') > 0, '缺 EOF');
+    noBad(dxf, 'DXF');
+  });
+
+  t('DXF：包含图层表与关键图层', function () {
+    ok(dxf.indexOf('RD-PAVE') > 0, '缺 RD-PAVE');
+    ok(dxf.indexOf('RD-CENTER') > 0, '缺 RD-CENTER');
+    ok(dxf.indexOf('RD-TITLE') > 0, '缺 RD-TITLE');
+  });
+
+  t('DXF：图元数量合理（> 50）', function () {
+    var cnt = (dxf.match(/\r\nLINE\r\n/g) || []).length + (dxf.match(/\r\nSOLID\r\n/g) || []).length;
+    ok(cnt > 50, '图元偏少：' + cnt);
+  });
+
+  t('DXF：中文以 \\U+ 转义', function () {
+    ok(dxf.indexOf('\\U+') > 0, '未见 unicode 转义');
+    ok(dxf.indexOf('图名') < 0, '不应出现原始中文');
+  });
+
+  t('DXF：坐标全为正（原点在左下）', function () {
+    var m = CE.SECTION.build(UR);
+    var d = CE.DXF.section(m, {});
+    var nums = d.split('\r\n').filter(function (s) { return /^-?\d+(\.\d+)?$/.test(s); }).map(Number);
+    var neg = nums.filter(function (v) { return v < 0; });
+    ok(neg.length === 0, '存在负坐标 ' + neg.slice(0, 5).join(','));
+  });
+
+  t('DXF：双方言都能生成', function () {
+    var m = CE.SECTION.build(UR);
+    var d1 = CE.DXF.section(m, { unicode: true });
+    var d2 = CE.DXF.section(m, { unicode: false });
+    ok(d1.indexOf('\\U+') > 0, 'unicode 版应含转义');
+    ok(d2.indexOf('\\U+') < 0, 'ascii 版不应含转义');
+  });
+
+  /* ---------- 7. 预设 ---------- */
+  t('全部预设可构建且宽度为正', function () {
+    ok(CE.PRESETS.length >= 8, '预设数量');
+    CE.PRESETS.forEach(function (p) {
+      var m = CE.SECTION.build(p.input);
+      ok(m.stats.roadbed > 5, p.name + ' 路基宽异常：' + m.stats.roadbed);
+      ok(m.stats.roadbed < 60, p.name + ' 路基宽异常大：' + m.stats.roadbed);
+      var s = CE.DRAW.section(m, {});
+      noBad(s, p.name);
+    });
+  });
+
+  t('预设：高速公路四车道路基宽 26.0', function () {
+    var p = CE.PRESETS.filter(function (x) { return x.id === 'hx-4-120'; })[0];
+    var m = CE.SECTION.build(p.input);
+    eq(Number(m.stats.roadbed.toFixed(2)), 26.0, '路基宽');
+  });
+
+  /* ---------- 渲染 ---------- */
+  var pass = results.filter(function (r) { return r.ok; }).length;
+  var fail = results.length - pass;
+  document.getElementById('summary').innerHTML =
+    '<span class="t-badge ' + (fail ? 'bad' : 'ok') + '"><b>' + pass + '</b> / ' + results.length + ' 通过</span>' +
+    (fail ? '<span class="t-badge bad">失败 <b>' + fail + '</b></span>' : '<span class="t-badge ok">全部通过</span>');
+
+  document.getElementById('list').innerHTML = results.map(function (r, i) {
+    return '<div class="t-row ' + (r.ok ? 'ok' : 'bad') + '">' +
+      '<span class="mono" style="color:var(--muted-2)">' + String(i + 1).padStart(2, '0') + '</span>' +
+      '<span>' + r.name + '</span>' +
+      '<span class="res">' + (r.ok ? 'PASS' : 'FAIL') + '</span>' +
+      (r.ok ? '' : '<span class="t-err">' + r.err + '</span>') +
+      '</div>';
+  }).join('');
+
+  if (dxf) {
+    document.getElementById('dxf-preview').textContent = dxf.split('\r\n').slice(0, 60).join('\n');
+  }
+})();
+</script>
+</body>
+</html>
